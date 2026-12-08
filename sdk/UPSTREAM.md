@@ -18,5 +18,8 @@ Changes since that commit, in short:
   rollback/recovery and preserved player data (`launcher/update.cpp`, `launcher/update.ps1`)
 - HD texture streaming: bounded CPU/D3D12 caches and speculative BGS/XPR prefetch through optional file-open
   notifications (`runtime/gpu/replace.cpp`, `runtime/core/resource_cache.h`, `runtime/gpu/xpr_index.h`)
+- Keyboard/mouse controller: shared binding/state policy, native Windows events, SDL sampling on Linux,
+  focus/menu suppression and a persisted Windows F1 binding editor (`runtime/core/keyboard.h`,
+  `runtime/core/desktop_sdl.h`, `runtime/app/{main,linux,menu,settings}.cpp`)
 
 The port's notes in `../docs/` describe each change.

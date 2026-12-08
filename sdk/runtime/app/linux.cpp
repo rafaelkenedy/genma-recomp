@@ -8,6 +8,7 @@
 #include <unistd.h>
 #include "app/app.h"
 #include "core/input.h"
+#include "core/desktop_sdl.h"
 #include "core/frame_clock.h"
 #ifndef XBE_DISABLE_CONTROLLER_BRIDGE
 #include "core/wsl_controller_bridge.h"
@@ -131,21 +132,14 @@ int main() {
                     gpu::g_capture = true;
             }
         }
-        input::Pad keyboard;
-        keyboard.connected = true;
-        if (SDL_GetWindowFlags(app::g_window) & SDL_WINDOW_INPUT_FOCUS) {
-            const bool *keys = SDL_GetKeyboardState(nullptr);
-            keyboard.buttons = uint16_t(keys[SDL_SCANCODE_UP] | (keys[SDL_SCANCODE_DOWN] << 1) |
-                                        (keys[SDL_SCANCODE_LEFT] << 2) | (keys[SDL_SCANCODE_RIGHT] << 3) |
-                                        (keys[SDL_SCANCODE_RETURN] << 4) | (keys[SDL_SCANCODE_BACKSPACE] << 5));
-            constexpr SDL_Scancode analog[] = {SDL_SCANCODE_Z, SDL_SCANCODE_X, SDL_SCANCODE_C, SDL_SCANCODE_V,
-                                               SDL_SCANCODE_1, SDL_SCANCODE_2, SDL_SCANCODE_Q, SDL_SCANCODE_E};
-            for (int i = 0; i < 8; i++)
-                keyboard.analog[i] = keys[analog[i]] ? 255 : 0;
-            keyboard.lx = int16_t((int(keys[SDL_SCANCODE_D]) - int(keys[SDL_SCANCODE_A])) * 32767);
-            keyboard.ly = int16_t((int(keys[SDL_SCANCODE_W]) - int(keys[SDL_SCANCODE_S])) * 32767);
+        static input::desktop::State desktop;
+        input::desktop::Sample(desktop);
+        {
+            std::lock_guard lock(app::UiLock());
+            input::SetKeyboardPad(desktop.Read(app::Get().keyboard_bindings,
+                (SDL_GetWindowFlags(app::g_window) & SDL_WINDOW_INPUT_FOCUS) != 0,
+                app::Get().keyboard_mouse));
         }
-        input::SetKeyboardPad(keyboard);
         int w = 0, h = 0;
         SDL_GetWindowSizeInPixels(app::g_window, &w, &h);
         app::g_size = uint64_t(uint32_t(w)) << 32 | uint32_t(h);

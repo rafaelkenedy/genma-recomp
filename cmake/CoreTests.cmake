@@ -37,6 +37,7 @@ genma_core_test(test_disc_portable tools/test_disc_portable.cpp
 target_link_libraries(test_disc_portable PRIVATE Threads::Threads)
 genma_core_test(test_cpu_abi tools/test_cpu_abi.cpp tools/test_cpu_abi_weak.cpp)
 genma_core_test(test_modern_controls tools/test_modern_controls.cpp)
+genma_core_test(test_keyboard_mouse tools/test_keyboard_mouse.cpp)
 genma_core_test(test_audio_distance tools/test_audio_distance.cpp)
 
 genma_core_test(test_frame_clock tools/test_frame_clock.cpp)

@@ -71,6 +71,11 @@ void Load() {
     s.precise_depth = t["precise_depth"].value_or(s.precise_depth);
     s.point_nudge = t["point_nudge"].value_or(s.point_nudge);
     s.hd_textures = t["hd_textures"].value_or(s.hd_textures);
+    s.keyboard_mouse = t["keyboard_mouse"].value_or(s.keyboard_mouse);
+    for (size_t i = 0; i < input::desktop::Count; ++i) {
+        const int key = t["keyboard_bindings"][input::desktop::kIds[i]].value_or(s.keyboard_bindings[i]);
+        if (input::desktop::ValidKey(key)) s.keyboard_bindings[i] = key;
+    }
     EnvFlag("XBE_PRECISE_DEPTH", s.precise_depth);
     EnvFlag("XBE_POINT_NUDGE", s.point_nudge);
     s.join_ip = t["join_ip"].value_or(s.join_ip);
@@ -98,6 +103,11 @@ toml::table Table() {
                   {"point_nudge", s.point_nudge},
                   {"hd_textures", s.hd_textures},
                   {"join_ip", s.join_ip}};
+    t.insert("keyboard_mouse", s.keyboard_mouse);
+    toml::table bindings;
+    for (size_t i = 0; i < input::desktop::Count; ++i)
+        bindings.insert(input::desktop::kIds[i], int64_t(s.keyboard_bindings[i]));
+    t.insert("keyboard_bindings", std::move(bindings));
     for (const Option& o : kGame.options) {
         if (o.flag) t.insert(o.key, *o.flag);
         else t.insert(o.key, int64_t(*o.value));

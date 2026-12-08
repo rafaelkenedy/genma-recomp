@@ -205,6 +205,7 @@ void DrawMenu(double fps) {
     if (!g_open.load()) return;
     Settings& s = Get();
     const ImGuiViewport* vp = ImGui::GetMainViewport();
+    ImGui::SetNextWindowSizeConstraints(ImVec2(0, 0), ImVec2(vp->WorkSize.x * 0.95f, vp->WorkSize.y * 0.9f));
     ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f, vp->WorkPos.y + vp->WorkSize.y * 0.5f),
                             ImGuiCond_FirstUseEver, ImVec2(0.5f, 0.5f));
     ImGui::SetNextWindowBgAlpha(0.92f);
@@ -215,6 +216,12 @@ void DrawMenu(double fps) {
         if (!open) g_open = false;
         return;
     }
+    // An expanded controls section must stay inside the viewport even when
+    // the existing window was first centered at its smaller, collapsed size.
+    const ImVec2 size = ImGui::GetWindowSize();
+    const ImVec2 pos = ImGui::GetWindowPos();
+    ImGui::SetWindowPos(ImVec2(std::clamp(pos.x, vp->WorkPos.x, vp->WorkPos.x + std::max(0.0f, vp->WorkSize.x - size.x)),
+                              std::clamp(pos.y, vp->WorkPos.y, vp->WorkPos.y + std::max(0.0f, vp->WorkSize.y - size.y))));
     ImGui::Text("%.0f FPS", fps);
     ImGui::SameLine();
     ImGui::TextDisabled("  F1 closes this menu");
@@ -224,6 +231,39 @@ void DrawMenu(double fps) {
     Pacing(s);
     Fixes(s);
     GameOptions();
+    if (ImGui::CollapsingHeader("Keyboard and mouse")) {
+        ImGui::Checkbox("Enable keyboard and mouse", &s.keyboard_mouse);
+        ImGui::TextDisabled("WASD: modern movement. Arrows: original tank controls.");
+        ImGui::TextDisabled("Bindings assume the game's A-TYPE controller layout.");
+        ImGui::TextDisabled("F1: settings. Esc: quit confirmation. Save keeps your bindings.");
+        if (ImGui::Button("Restore keyboard defaults")) s.keyboard_bindings = input::desktop::kDefaults;
+        if (ImGui::BeginTable("keyboard_bindings", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY,
+                              ImVec2(ImGui::GetFontSize() * 38, ImGui::GetTextLineHeightWithSpacing() * 12))) {
+            ImGui::TableSetupScrollFreeze(0, 1);
+            ImGui::TableSetupColumn("Action", ImGuiTableColumnFlags_WidthFixed, ImGui::GetFontSize() * 23);
+            ImGui::TableSetupColumn("Key / mouse button", ImGuiTableColumnFlags_WidthStretch);
+            ImGui::TableHeadersRow();
+            for (size_t i = 0; i < input::desktop::Count; ++i) {
+                ImGui::PushID(int(i));
+                ImGui::TableNextRow(); ImGui::TableSetColumnIndex(0);
+                ImGui::TextUnformatted(input::desktop::kNames[i]);
+                ImGui::TableSetColumnIndex(1);
+                ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10);
+                if (ImGui::BeginCombo("##key", input::desktop::KeyName(s.keyboard_bindings[i]).c_str())) {
+                    for (int key = 0; key < input::desktop::KeyCount; ++key) {
+                        if (!input::desktop::ValidKey(key)) continue;
+                        const bool selected = s.keyboard_bindings[i] == key;
+                        if (ImGui::Selectable(input::desktop::KeyName(key).c_str(), selected)) s.keyboard_bindings[i] = key;
+                        if (selected) ImGui::SetItemDefaultFocus();
+                    }
+                    ImGui::EndCombo();
+                }
+                ImGui::PopID();
+            }
+            ImGui::EndTable();
+        }
+        ImGui::TextWrapped("Check, souls and confirm share Xbox A. The original game's button prompts remain visible.");
+    }
     ImGui::PopItemWidth();
     ImGui::Separator();
     if (ImGui::Button("Save")) {

@@ -23,7 +23,27 @@ The release is made for **Genma Onimusha (USA)**, `default.xbe` SHA-1 `08bfe432e
 | **F1** | settings menu (mouse or keyboard) |
 | **Esc** | quit, after asking: Enter quits, Esc goes back |
 
-The game itself is played with a controller: Xbox, PlayStation and Switch controllers work, with hot plugging and rumble.
+Play with a controller or keyboard and mouse. Xbox, PlayStation and Switch controllers work, with hot plugging and rumble.
+
+The keyboard defaults follow the PC Warlords layout where Genma has an equivalent action:
+
+| Input | Action |
+| --- | --- |
+| **WASD** | camera-relative movement with Modern analog controls enabled |
+| **Arrow keys** | original tank controls and menu navigation |
+| **Left mouse / Right mouse** | attack / ready weapon |
+| **Space / C** | guard / magic |
+| **V / B** | absorb souls / check and interact (both use Genma's A button) |
+| **Enter / Backspace** | confirm / cancel |
+| **P or Enter / I / M** | Start/pause / inventory / map |
+| **3 / G** | quick turn / Ogre power |
+
+Use **F1 → Keyboard and mouse** to rebind actions, including Mouse 4/5, then **Save**.
+Aim/target directions use `[`, `/`, `;`, and `'` for up, down, left and right.
+Bindings assume the original game's **A-TYPE** layout; its controller prompts are retained.
+Enter also sends Start so it works at **Press Start Button**. B/V confirm without sending Start;
+the alternate Start binding can be changed independently in F1.
+See [keyboard and mouse details](docs/keyboard-mouse.md).
 
 The left stick uses modern movement relative to the camera. Holding the same stick direction through a camera cut preserves the character's actual heading; release the stick or change its direction to adopt the new view. The D-pad keeps the original tank controls and takes priority. Hold guard and use the stick for native directional steps and dodges. Attacks and target selection retain the game's native behavior.
 
@@ -43,6 +63,7 @@ Changes apply at once; **Save** writes them to `game/settings.toml`.
 | Port fixes | Precise depth and Stable point sampling, on by default (see below); off shows the original rendering |
 | HD textures | on by default: uses the textures in `game/textures/` (see below); off shows the original ones |
 | Modern analog controls | on by default: camera-relative left-stick movement; off restores the original input behavior |
+| Keyboard and mouse | enabled by default; configurable keys and mouse buttons, with restore defaults |
 
 Logs: the first start writes `work/build.log`, the game writes `game/logs/`.
 
