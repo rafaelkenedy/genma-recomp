@@ -1,5 +1,6 @@
 // controllers through SDL: Xbox, PlayStation and Switch pads read into the console controller's report
 #include "core/input.h"
+#include "core/keyboard.h"
 
 #include <algorithm>
 #include <iterator>
@@ -129,13 +130,7 @@ Pad Poll(int port) {
     }
     if (port == 0) {
         std::lock_guard lock(g_lock);
-        if (g_keyboard.connected) {
-            p.connected = true;
-            p.buttons |= g_keyboard.buttons;
-            for (int i = 0; i < 8; i++) p.analog[i] = std::max(p.analog[i], g_keyboard.analog[i]);
-            if (g_keyboard.lx) p.lx = g_keyboard.lx;
-            if (g_keyboard.ly) p.ly = g_keyboard.ly;
-        }
+        desktop::Merge(p, g_keyboard);
     }
     if (app::kGame.pad) app::kGame.pad(port, p);
     return p;

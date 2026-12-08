@@ -6,6 +6,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "core/keyboard.h"
 
 namespace input {
 struct Pad;
@@ -34,6 +35,8 @@ struct Settings {
     bool precise_depth = true;       // vertex programs' depth without the z / w cancellation (gpu/shaders.cpp)
     bool point_nudge = true;         // point sampled textures take the same texel at edges when upscaled
     bool hd_textures = true;         // replacements from the textures folder (gpu/replace.h)
+    bool keyboard_mouse = true;
+    input::desktop::Bindings keyboard_bindings = input::desktop::kDefaults;
     std::string join_ip;                   // co-op: a host past the LAN the system link search also asks
 };
 

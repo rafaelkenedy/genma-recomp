@@ -26,8 +26,13 @@ Generated code, compiled game and shader caches use `$XDG_CACHE_HOME/genma-onimu
 The extracted package may be read-only. Cache identity changes with the runtime/toolchain;
 saves and configuration remain independent of the release folder.
 
-Keyboard: WASD = left stick; arrows = D-pad; Enter = Start; Backspace = Back;
-Z/X/C/V = A/B/X/Y; 1/2 = Black/White; Q/E = triggers. SDL gamepads are supported.
+Keyboard/mouse now use the same Warlords-style defaults as Windows: WASD = left stick;
+arrows = D-pad; left/right mouse = attack/ready weapon; Space = guard; C = magic;
+V = souls; B = check; Enter/Backspace = confirm/cancel; P or Enter = Start; I/M = inventory/map;
+3/G = quick turn/Ogre power. SDL gamepads are supported.
+Enter also sends Start at the title screen; B/V confirm without sending Start.
+Bindings can be edited in the `[keyboard_bindings]` table in `settings.toml`;
+see [keyboard and mouse configuration](keyboard-mouse.md). The F1 binding editor is Windows-only.
 F11 toggles fullscreen, F3 captures when `XBE_CAPTURE_DIR` is set, Esc exits.
 
 This native Vulkan port is experimental. Menu/F1, HD texture replacements and render scaling

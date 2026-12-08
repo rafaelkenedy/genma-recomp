@@ -37,6 +37,55 @@ HWND g_hwnd = nullptr;
 constexpr UINT kApplyDisplay = WM_APP + 1, kOpenWindow = WM_APP + 2;
 bool g_mode_changed = false;
 bool g_apply_posted = false;  // a display apply is waiting in the queue or running
+input::desktop::State g_desktop;
+
+// Window thread owns physical state. Publish even when ImGui consumes an event,
+// so releases and lost focus cannot leave gameplay inputs held.
+struct DesktopMessage {
+    HWND hwnd;
+    DesktopMessage(HWND window, UINT msg, WPARAM wp, LPARAM lp) : hwnd(window) {
+        std::lock_guard lock(UiLock());
+        using namespace input::desktop;
+        int virtualKey = int(wp);
+        if (wp == VK_SHIFT) virtualKey = int(MapVirtualKeyW((uint32_t(lp) >> 16) & 255, MAPVK_VSC_TO_VK_EX));
+        if (wp == VK_CONTROL) virtualKey = (lp & (1LL << 24)) ? VK_RCONTROL : VK_LCONTROL;
+        if (wp == VK_MENU) virtualKey = (lp & (1LL << 24)) ? VK_RMENU : VK_LMENU;
+        if ((msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) && !(lp & (1LL << 30))) g_desktop.Set(virtualKey, true);
+        if (msg == WM_KEYUP || msg == WM_SYSKEYUP) g_desktop.Set(virtualKey, false);
+        int key = 0;
+        bool down = false;
+        switch (msg) {
+            case WM_LBUTTONDOWN: key = MouseLeft; down = true; break;
+            case WM_LBUTTONUP: key = MouseLeft; break;
+            case WM_RBUTTONDOWN: key = MouseRight; down = true; break;
+            case WM_RBUTTONUP: key = MouseRight; break;
+            case WM_MBUTTONDOWN: key = MouseMiddle; down = true; break;
+            case WM_MBUTTONUP: key = MouseMiddle; break;
+            case WM_XBUTTONDOWN: down = true; [[fallthrough]];
+            case WM_XBUTTONUP: key = GET_XBUTTON_WPARAM(wp) == XBUTTON1 ? Mouse4 : Mouse5; break;
+            case WM_KILLFOCUS:
+                g_desktop.Clear();
+                if (GetCapture() == hwnd) ReleaseCapture();
+                break;
+            case WM_CAPTURECHANGED:
+                for (int i = MouseLeft; i <= Mouse5; ++i) g_desktop.Set(i, false);
+                break;
+        }
+        if (key) {
+            g_desktop.Set(key, down);
+            if (down && !MenuOpen() && Get().keyboard_mouse) SetCapture(hwnd);
+            if (!down && !(wp & (MK_LBUTTON | MK_RBUTTON | MK_MBUTTON | MK_XBUTTON1 | MK_XBUTTON2)) && GetCapture() == hwnd)
+                ReleaseCapture();
+        }
+    }
+    ~DesktopMessage() {
+        std::lock_guard lock(UiLock());
+        // F1 and quit are the only host input surfaces. ImGui's capture flags
+        // describe the preceding rendered frame and can outlive a closed menu.
+        const bool active = GetForegroundWindow() == hwnd && !MenuOpen();
+        input::SetKeyboardPad(g_desktop.Read(Get().keyboard_bindings, active, Get().keyboard_mouse));
+    }
+};
 
 // crash dump in CrashDumps beside the exe
 LONG WINAPI WriteCrashDump(EXCEPTION_POINTERS* e) {
@@ -122,6 +171,7 @@ void ApplyNow() {
 }
 
 LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    DesktopMessage desktop(hwnd, msg, wp, lp);
     {
         std::lock_guard lock(UiLock());
         if (ImGui::GetCurrentContext() && ImGui_ImplWin32_WndProcHandler(hwnd, msg, wp, lp)) return 1;
@@ -136,6 +186,10 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
                 if (wp == VK_ESCAPE) AskQuit();
             }
             return 0;
+        case WM_MOUSEACTIVATE:
+            // The click that returns from another app only activates the window.
+            if (!MenuOpen()) return MA_ACTIVATEANDEAT;
+            break;
         case WM_ACTIVATE:
             if (LOWORD(wp) == WA_INACTIVE) {
                 // a changed display mode steps aside for the desktop, minimized, and comes back on return; not while
@@ -267,6 +321,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR, int) {
     ImGui_ImplWin32_Init(app::g_hwnd);
 
     input::Init();
+    // Refresh suppression when the renderer closes F1 or changes a binding,
+    // even if the user is holding a key and no new input messages arrive.
+    SetTimer(app::g_hwnd, 1, 16, nullptr);
     // Same opt-in bounded run as the Linux diagnostic host. The timer belongs
     // to this process and exits through the normal host shutdown path.
     if (const char* value = std::getenv("XBE_RUN_SECONDS")) {
