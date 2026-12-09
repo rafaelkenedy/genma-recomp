@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Genma Onimusha
+Comment=Play your own copy of Genma Onimusha
+Exec=GenmaOnimusha
+Icon=GenmaOnimusha
+Terminal=false
+Categories=Game;
+StartupWMClass=GenmaOnimusha

@@ -2,6 +2,38 @@
 
 This package includes no game data or recompiled game code. Supply your own supported copy.
 
+The published v0.7.0 Linux release contains a tarball with a terminal launcher. AppImage and the
+graphical setup described below are additions for the next release and current source builds.
+
+## AppImage
+
+Download `GenmaOnimusha-<version>-linux-x86_64.AppImage`, make it executable in your file manager
+(or run `chmod +x GenmaOnimusha-*.AppImage`), and open it. The setup window lets you browse for your
+ISO, `default.xbe`, or extracted game folder. It shows build progress, supports cancellation and
+reports errors in a window. Later starts reuse your selected copy and prepared game.
+Keyboard navigation and SDL gamepad navigation are enabled; Steam Input can also provide mouse input.
+Native Steam Deck Game Mode behavior still needs device testing.
+
+The AppImage contains the same complete SDK, private compiler/sysroot, shader compiler and native
+launcher as the tarball. No Zenity, browser, Wine, Proton or development packages are required for setup.
+Saves/settings/builds remain in the XDG directories below, outside the read-only image.
+
+If FUSE mounting is unavailable, run:
+
+```sh
+./GenmaOnimusha-<version>-linux-x86_64.AppImage --appimage-extract-and-run
+```
+
+Diagnostic arguments are forwarded unchanged: `--check-install`, `--print-paths`, `--version`,
+`--no-gui`, and `--game '/path/to/game.iso'`. Use `--choose-game` to select another copy,
+or `--gui --game '/path/to/game.iso'` to show preparation progress for an explicit path.
+
+Do not edit `sdk/config/game.toml`: its development defaults (`assets/default.xbe`, `generated/game`)
+are overridden by the launcher's XDG work paths. Those game-derived files are created from your copy
+on first start and intentionally are not distributed inside the AppImage.
+
+## Tarball and terminal
+
 Extract the entire folder, then run:
 
 ```sh
@@ -12,6 +44,8 @@ Extract the entire folder, then run:
 An extracted folder containing `default.xbe` and the game's directories is also accepted.
 The supported XBE SHA-1 is `08bfe432eb55877b5af2dd401b713743c5b751cd`.
 The first start recompiles and builds your copy locally using the bundled compiler.
+In the next release and current source builds, opening the launcher without arguments on a graphical
+desktop also opens setup; `--no-gui` keeps terminal-only behavior.
 Later starts can use `./GenmaOnimusha` directly. `--jobs N` limits parallel compilation;
 Ctrl+C cancels a build, preserving completed objects. `--build-only` prepares the game without opening it.
 
@@ -39,7 +73,8 @@ This native Vulkan port is experimental. Menu/F1, HD texture replacements and re
 are not available yet, and full visual/audio parity and Steam Deck behavior are still being validated.
 WSL/Dozen and the Windows controller test bridge are not needed on native Linux.
 
-Updates are manual: download the new Linux tarball and extract it into a new folder.
+Updates are manual: replace the AppImage with the new download and make it executable, or download
+the new Linux tarball and extract it into a new folder.
 Do not use Windows update scripts. Your XDG saves/settings remain in place; the launcher
 rebuilds the game for a changed runtime. See `manifest.json`, `dependencies.lock.json`,
 `LICENSE`, `THIRD_PARTY.txt`, `toolchain/usr/share/doc/` and the shader-tools licenses for provenance.
@@ -52,3 +87,8 @@ before the runtime is compiled. Refresh unavailable entries from the official Ub
 package index, verify their hashes, and rebuild the package before tagging a release.
 The v0.7.0 preparation updates glibc 2.35, Linux userspace headers and ncurses patch revisions;
 the minimum host requirement remains glibc 2.35.
+
+AppImage generation uses exact versions and SHA-256 hashes from `config/appimage-tools.lock.json`.
+The packager rejects incomplete/modified payloads and escaping symlinks, embeds an explicitly pinned
+runtime, and validates the produced image by extracting it, checking every payload hash, exercising
+the private tools and full synthetic runtime link, and running without FUSE from a different directory.

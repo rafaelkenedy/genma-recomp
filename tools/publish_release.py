@@ -18,14 +18,17 @@ def sha(path):
     return h.hexdigest()
 
 
-def verify(directory, tag, commit):
+def verify(directory, tag, commit, require_appimage=False):
     if not re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+(?:[.-][A-Za-z0-9.-]+)?', tag):
         raise ValueError('Invalid release tag')
     if not re.fullmatch(r'[a-f0-9]{40}', commit):
         raise ValueError('Invalid commit')
     result = {}
-    for metadata_file, platform, suffix in [('windows-manifest.json', 'win64', '-win64.zip'),
-                                           ('linux-manifest.json', 'linux-x86_64', '-linux-x86_64.tar.gz')]:
+    formats = [('windows-manifest.json', 'win64', '-win64.zip'),
+               ('linux-manifest.json', 'linux-x86_64', '-linux-x86_64.tar.gz')]
+    if require_appimage or (directory / 'linux-appimage-manifest.json').exists():
+        formats.append(('linux-appimage-manifest.json', 'linux-appimage-x86_64', '-linux-x86_64.AppImage'))
+    for metadata_file, platform, suffix in formats:
         metadata = json.loads((directory / metadata_file).read_text(encoding='utf-8-sig'))
         expected = 'GenmaOnimusha-' + tag + suffix
         if metadata.get('schema') != 1 or metadata.get('platform') != platform or metadata.get('version') != tag or metadata.get('commit') != commit or metadata.get('file') != expected:
@@ -49,8 +52,8 @@ def gh(*args, missing_ok=False, payload=None):
     return json.loads(result.stdout) if result.stdout.strip().startswith('{') else result.stdout
 
 
-def prepare_files(directory, tag, commit):
-    metadata = verify(directory, tag, commit)
+def prepare_files(directory, tag, commit, require_appimage=False):
+    metadata = verify(directory, tag, commit, require_appimage)
     combined = dict(schema=1, version=tag, commit=commit, platforms=metadata)
     (directory / 'release-manifest.json').write_text(json.dumps(combined, indent=2, sort_keys=True) + '\n')
     files = [directory / value['file'] for value in metadata.values()] + [directory / 'release-manifest.json']
@@ -78,10 +81,10 @@ def find_release(repository, tag):
     return gh('api', f'repos/{repository}/releases/{release["databaseId"]}') if release else None
 
 
-def publish(directory, tag, commit, repository):
+def publish(directory, tag, commit, repository, require_appimage=False):
     if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', repository):
         raise ValueError('Invalid repository')
-    files = prepare_files(directory, tag, commit)
+    files = prepare_files(directory, tag, commit, require_appimage)
     release = find_release(repository, tag)
     if release is None:
         notes = gh('api', f'repos/{repository}/releases/generate-notes', '--method', 'POST',
@@ -126,5 +129,6 @@ if __name__ == '__main__':
     parser.add_argument('--directory', type=Path, required=True)
     parser.add_argument('--tag', required=True)
     parser.add_argument('--commit', required=True)
+    parser.add_argument('--require-appimage', action='store_true')
     args = parser.parse_args()
-    publish(args.directory.resolve(), args.tag, args.commit, os.environ['GH_REPO'])
+    publish(args.directory.resolve(), args.tag, args.commit, os.environ['GH_REPO'], args.require_appimage)

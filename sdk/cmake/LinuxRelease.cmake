@@ -39,13 +39,20 @@ function(add_xbe_linux_release target xbe config game_dir)
 "#include \"linux_info.h\"
 const linux_launcher::Info linux_launcher::kInfo = {\"${target}\", \"${xbe}\", \"${sha1}\", \"${XBE_RELEASE_VERSION}\"};
 ")
-    add_executable(${target}_launcher "${XBE_SDK_DIR}/launcher/linux.cpp" "${info}"
+    add_executable(${target}_launcher "${XBE_SDK_DIR}/launcher/linux.cpp" "${XBE_SDK_DIR}/launcher/linux_ui.cpp" "${info}"
+        "${imgui_SOURCE_DIR}/imgui.cpp" "${imgui_SOURCE_DIR}/imgui_draw.cpp"
+        "${imgui_SOURCE_DIR}/imgui_tables.cpp" "${imgui_SOURCE_DIR}/imgui_widgets.cpp"
+        "${imgui_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp" "${imgui_SOURCE_DIR}/backends/imgui_impl_sdlrenderer3.cpp"
         "${XBE_SDK_DIR}/runtime/kernel/disc.cpp" "${XBE_SDK_DIR}/runtime/kernel/crypto.cpp"
         "${XBE_SDK_DIR}/runtime/core/log.cpp")
-    target_include_directories(${target}_launcher PRIVATE "${XBE_SDK_DIR}/launcher" "${XBE_SDK_DIR}/runtime")
+    target_include_directories(${target}_launcher PRIVATE "${XBE_SDK_DIR}/launcher" "${XBE_SDK_DIR}/runtime" "${imgui_SOURCE_DIR}")
     target_compile_options(${target}_launcher PRIVATE -march=x86-64-v2)
     target_link_options(${target}_launcher PRIVATE -fuse-ld=lld -static-libstdc++ -static-libgcc)
-    target_link_libraries(${target}_launcher PRIVATE pthread)
+    target_link_libraries(${target}_launcher PRIVATE pthread SDL3::SDL3-static)
+    # ImGui 1.91's frozen backend still spells SDL3 booleans SDL_TRUE/SDL_FALSE.
+    # Scope SDL's supported compatibility aliases to this third-party source only.
+    set_source_files_properties("${imgui_SOURCE_DIR}/backends/imgui_impl_sdl3.cpp" "${imgui_SOURCE_DIR}/backends/imgui_impl_sdlrenderer3.cpp"
+        PROPERTIES COMPILE_DEFINITIONS SDL_ENABLE_OLD_NAMES)
     set_target_properties(${target}_launcher PROPERTIES OUTPUT_NAME "${target}" RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/launcher")
     add_custom_target(package_${target}
         COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/tools/package_linux.py"

@@ -81,7 +81,8 @@ def verify(package):
             run([moved / 'GenmaOnimusha', '--check-install'], env=env)
             paths = run([moved / 'GenmaOnimusha', '--print-paths'], env=env)
             assert str(base / 'user data') in paths and str(package) not in paths
-            result = subprocess.run([str(moved / 'GenmaOnimusha')], env=env, capture_output=True, text=True)
+            headless = {key: value for key, value in env.items() if key not in ('DISPLAY', 'WAYLAND_DISPLAY')}
+            result = subprocess.run([str(moved / 'GenmaOnimusha')], env=headless, capture_output=True, text=True)
             assert result.returncode != 0 and 'Supply your copy' in result.stderr
             assert not (moved / 'work').exists() and not (moved / 'game').exists()
         finally:

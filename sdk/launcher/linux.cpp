@@ -1,5 +1,6 @@
 // Native release launcher: private XDG build cache, bundled compiler, no shell commands.
 #include "linux_info.h"
+#include "linux_ui.h"
 #include "kernel/crypto.h"
 #include "kernel/disc.h"
 #include <algorithm>
@@ -26,6 +27,9 @@ namespace fs = std::filesystem;
 using linux_launcher::kInfo;
 namespace {
 volatile sig_atomic_t cancelled = 0;
+std::unique_ptr<linux_launcher::Window> window;
+void Pump() { if (window && !window->Pump()) cancelled = 1; }
+void Progress(const std::string& status, float fraction = -1) { if (window) window->Progress(status, fraction); }
 void Cancel(int) { cancelled = 1; }
 std::string Read(const fs::path &path) {
     std::ifstream f(path, std::ios::binary);
@@ -109,7 +113,11 @@ int Wait(Process &process, bool block) {
 void Stop(Process &p) {
     if (p.pid) {
         kill(-p.pid, SIGTERM);
-        while (Wait(p, true) < 0) {
+        for (unsigned attempt = 0; p.pid && attempt < 200; ++attempt) {
+            if (Wait(p, false) < 0) usleep(10000);
+        }
+        if (p.pid) kill(-p.pid, SIGKILL);
+        while (p.pid && Wait(p, true) < 0) {
         }
     }
     if (!p.temporary.empty())
@@ -118,6 +126,7 @@ void Stop(Process &p) {
 void Run(const std::vector<std::string> &args, const fs::path &log) {
     auto p = Start(args, log);
     while (p.pid) {
+        Pump();
         if (cancelled) {
             Stop(p);
             throw std::runtime_error("Cancelled; completed objects remain reusable");
@@ -168,7 +177,7 @@ std::vector<uint8_t> Game(const fs::path &source) {
             throw std::runtime_error("Cannot read game image: " + error);
     }
     if (xbe.empty() || Sha1(xbe) != kInfo.sha1)
-        throw std::runtime_error("Wrong game release: expected XBE SHA-1 " + std::string(kInfo.sha1));
+        throw std::runtime_error("This copy does not match Genma Onimusha (USA). Choose the supported USA disc image or a complete extracted copy.\n\nExpected XBE SHA-1: " + std::string(kInfo.sha1));
     return xbe;
 }
 unsigned Jobs() {
@@ -199,6 +208,7 @@ void Build(const Paths &p, const std::vector<uint8_t> &xbe, unsigned jobs) {
         if (!f)
             throw std::runtime_error("Cannot extract XBE");
         std::cout << "[1/3] Recompiling your game..." << std::endl;
+        Progress("Recompiling your copy of the game...");
         Run({(p.sdk / "bin/xbe_recomp").string(), (p.sdk / "config/game.toml").string(), (p.work / kInfo.xbe).string(),
              gen.string(), "--xdk", (p.sdk / "xdk").string()},
             p.work / "recompile.log");
@@ -219,8 +229,10 @@ void Build(const Paths &p, const std::vector<uint8_t> &xbe, unsigned jobs) {
     std::vector<fs::path> objects;
     size_t next = 0, done = 0;
     std::cout << "[2/3] Compiling " << sources.size() << " parts, " << jobs << " at a time..." << std::endl;
+    Progress("Compiling game parts...", 0);
     try {
         while (next < sources.size() || !running.empty()) {
+            Pump();
             if (cancelled)
                 throw std::runtime_error("Cancelled; completed objects remain reusable");
             while (next < sources.size() && running.size() < jobs) {
@@ -253,6 +265,7 @@ void Build(const Paths &p, const std::vector<uint8_t> &xbe, unsigned jobs) {
                 running.erase(running.begin() + i);
                 done++;
                 std::cout << "  " << done << "/" << sources.size() << std::endl;
+                Progress("Compiling game parts: " + std::to_string(done) + "/" + std::to_string(sources.size()), float(done) / sources.size());
             }
             if (!running.empty())
                 usleep(10000);
@@ -263,6 +276,7 @@ void Build(const Paths &p, const std::vector<uint8_t> &xbe, unsigned jobs) {
         throw;
     }
     std::cout << "[3/3] Linking..." << std::endl;
+    Progress("Finishing preparation...");
     std::vector<std::string> args{p.compiler.string()};
     for (auto &object : objects)
         args.push_back(object.string());
@@ -291,18 +305,29 @@ void Environment(const Paths &p, const fs::path &source) {
     setenv("LD_LIBRARY_PATH", libraries.c_str(), 1);
     unsetenv("XBE_CONTROLLER_BRIDGE"); // WSL helper is development-only and is not distributed.
 }
+[[noreturn]] void StartGame(const fs::path& executable) {
+    bool graphical = bool(window);
+    window.reset(); // Release setup video/gamepads before starting the game.
+    execl(executable.c_str(), executable.c_str(), nullptr);
+    auto message = "Cannot start the built game: " + std::string(std::strerror(errno));
+    if (graphical) window = std::make_unique<linux_launcher::Window>();
+    throw std::runtime_error(message);
+}
 } // namespace
 int main(int argc, char **argv) {
     umask(0077);
     try {
         fs::path source;
         bool rebuild = false, build_only = false, check = false, print_paths = false;
+        bool gui = argc == 1 && (std::getenv("DISPLAY") || std::getenv("WAYLAND_DISPLAY"));
+        bool no_gui = false, choose_game = false, self_test = false;
+        fs::path capture;
         unsigned jobs = Jobs();
         for (int i = 1; i < argc; i++) {
             std::string arg = argv[i];
             if (arg == "--help") {
                 std::cout << "Genma Onimusha Linux (experimental)\nUsage: GenmaOnimusha [--game ISO-or-folder] "
-                             "[--build-only] [--rebuild] [--jobs 1..64]\n       GenmaOnimusha --version | "
+                             "[--build-only] [--rebuild] [--jobs 1..64] [--gui | --no-gui] [--choose-game]\n       GenmaOnimusha --version | "
                              "--check-install | --print-paths\nUses your own game; no assets are included. Linux "
                              "updates are currently manual.\n";
                 return 0;
@@ -311,7 +336,12 @@ int main(int argc, char **argv) {
                 std::cout << kInfo.version << " linux-x86_64\n";
                 return 0;
             }
-            if (arg == "--game" && i + 1 < argc)
+            if (arg == "--gui") gui = true;
+            else if (arg == "--no-gui") no_gui = true;
+            else if (arg == "--choose-game") { choose_game = true; gui = true; }
+            else if (arg == "--gui-self-test") self_test = true;
+            else if (arg == "--capture-ui" && i + 1 < argc) capture = argv[++i];
+            else if (arg == "--game" && i + 1 < argc)
                 source = argv[++i];
             else if (arg == "--jobs" && i + 1 < argc) {
                 std::string value = argv[++i];
@@ -331,6 +361,24 @@ int main(int argc, char **argv) {
             else
                 throw std::runtime_error("Unknown/incomplete option: " + arg);
         }
+        if (self_test) {
+            std::string pattern = (fs::temp_directory_path() / "genma-copy-selftest-XXXXXX").string();
+            if (!mkdtemp(pattern.data())) throw std::runtime_error("Cannot create copy test directory");
+            std::string copy_error;
+            try { (void)Game(pattern); } catch (const std::exception& error) { copy_error = error.what(); }
+            fs::remove(pattern);
+            if (copy_error.find("Genma Onimusha (USA)") == std::string::npos) throw std::runtime_error("Missing copy recovery message");
+            linux_launcher::Window::SelfTest(capture, copy_error);
+            window = std::make_unique<linux_launcher::Window>();
+            try { StartGame("/proc/self/genma-ui-test-missing-executable"); }
+            catch (const std::exception& error) {
+                if (!window || std::string(error.what()).find("Cannot start the built game") == std::string::npos) throw;
+            }
+            window.reset();
+            std::cout << "PASS: launcher states, cancellation, actual copy error and graphical recovery after exec failure\n";
+            return 0;
+        }
+        if (gui && !no_gui && !check && !print_paths) window = std::make_unique<linux_launcher::Window>();
         Paths p;
         if (print_paths) {
             std::cout << "config=" << p.config << "\ndata=" << p.data << "\ncache=" << p.cache << "\n";
@@ -359,18 +407,33 @@ int main(int argc, char **argv) {
         fs::create_directories(p.config);
         fs::create_directories(p.data);
         fs::create_directories(p.cache);
-        if (source.empty()) {
+        if (source.empty() && !choose_game) {
             auto saved = Read(p.config / "game-path.txt");
             while (!saved.empty() && (saved.back() == '\n' || saved.back() == '\r'))
                 saved.pop_back();
             source = saved;
         }
+        std::error_code source_error;
+        if (window && (source.empty() || choose_game || !fs::exists(source, source_error))) {
+            source = window->ChooseGame();
+            if (source.empty()) return 0;
+        }
         if (source.empty())
             throw std::runtime_error("Supply your copy: GenmaOnimusha --game /path/to/game.iso (or extracted folder)");
-        source = fs::canonical(source);
-        if (fs::is_regular_file(source) && source.filename() == kInfo.xbe)
-            source = source.parent_path();
-        auto xbe = Game(source);
+        std::vector<uint8_t> xbe;
+        for (;;) {
+            try {
+                source = fs::canonical(source);
+                if (fs::is_regular_file(source) && source.filename() == kInfo.xbe) source = source.parent_path();
+                xbe = Game(source);
+                break;
+            } catch (const std::exception& error) {
+                if (!window) throw;
+                if (!window->Error(error.what(), true)) return 1;
+                source = window->ChooseGame();
+                if (source.empty()) return 0;
+            }
+        }
         Write(p.config / "game-path.txt", source.string() + "\n");
         int lock = open((p.cache / "build.lock").c_str(), O_CREAT | O_RDWR | O_CLOEXEC, 0600);
         if (lock < 0 || flock(lock, LOCK_EX | LOCK_NB))
@@ -391,10 +454,12 @@ int main(int argc, char **argv) {
         Environment(p, source);
         std::signal(SIGINT, SIG_DFL);
         std::signal(SIGTERM, SIG_DFL);
-        execl(p.exe.c_str(), p.exe.c_str(), nullptr);
-        throw std::runtime_error("Cannot start the built game: " + std::string(std::strerror(errno)));
+        StartGame(p.exe);
     } catch (const std::exception &error) {
         std::cerr << "Genma Onimusha: " << error.what() << "\n";
+        if (window && !cancelled) {
+            try { window->Error(error.what()); } catch (...) {}
+        }
         return cancelled ? 130 : 1;
     }
 }
