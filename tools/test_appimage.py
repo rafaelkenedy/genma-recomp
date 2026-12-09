@@ -5,7 +5,12 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
+import sysconfig
 import tempfile
+# tools/dis.py is a developer utility, not Python's standard dis module.
+# Standalone execution must load unittest's stdlib dependencies first.
+sys.path.insert(0, sysconfig.get_path('stdlib'))
 import unittest
 from package_appimage import stage, validate_payload
 from package_linux import sha
