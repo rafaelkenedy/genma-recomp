@@ -35,21 +35,21 @@
     },
     {
       "name": "libc6",
-      "version": "2.35-0ubuntu3.15",
-      "url": "https://archive.ubuntu.com/ubuntu/pool/main/g/glibc/libc6_2.35-0ubuntu3.15_amd64.deb",
-      "sha256": "79e35256227e16a607c154cdeb8d76ff12d20e31de286ea7fd9ad3b96fe0452d"
+      "version": "2.35-0ubuntu3.19",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/g/glibc/libc6_2.35-0ubuntu3.19_amd64.deb",
+      "sha256": "9ee418dd0a499842f5b59f9698c49ed7a94e2e10b0ca6110563a6ab7a0f9e44a"
     },
     {
       "name": "libc6-dev",
-      "version": "2.35-0ubuntu3.15",
-      "url": "https://archive.ubuntu.com/ubuntu/pool/main/g/glibc/libc6-dev_2.35-0ubuntu3.15_amd64.deb",
-      "sha256": "ce51ae233a9f800a040de2d0cd5983ef86f558c623b342c80942301d7f453f48"
+      "version": "2.35-0ubuntu3.19",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/g/glibc/libc6-dev_2.35-0ubuntu3.19_amd64.deb",
+      "sha256": "fb10d8aeac0309f49329d38da06abdbe0068dd191153281cf6dfccdb61d2ffa2"
     },
     {
       "name": "linux-libc-dev",
-      "version": "5.15.0-202.212",
-      "url": "https://archive.ubuntu.com/ubuntu/pool/main/l/linux/linux-libc-dev_5.15.0-202.212_amd64.deb",
-      "sha256": "3af9a45f616e3676827c31a9b7c43b78ea5c92f37af23d1c09db2a8f5ce294b2"
+      "version": "5.15.0-208.218",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/l/linux/linux-libc-dev_5.15.0-208.218_amd64.deb",
+      "sha256": "512d7b7b3f393d88257fbf4a02d9e23481e69afba0804381e824fc7805306865"
     },
     {
       "name": "libgcc-11-dev",
@@ -89,9 +89,9 @@
     },
     {
       "name": "libtinfo6",
-      "version": "6.3-2ubuntu0.3",
-      "url": "https://archive.ubuntu.com/ubuntu/pool/main/n/ncurses/libtinfo6_6.3-2ubuntu0.3_amd64.deb",
-      "sha256": "3b8dff43a31168f5020928f2ab9a97324c5b47ae708311781f6bd01306c96214"
+      "version": "6.3-2ubuntu0.4",
+      "url": "https://archive.ubuntu.com/ubuntu/pool/main/n/ncurses/libtinfo6_6.3-2ubuntu0.4_amd64.deb",
+      "sha256": "6f838f7a505210f1e7dfb779714aecbed5e14a1855aebe3e10ad8ed3077f883d"
     },
     {
       "name": "zlib1g",

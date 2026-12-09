@@ -43,3 +43,12 @@ Updates are manual: download the new Linux tarball and extract it into a new fol
 Do not use Windows update scripts. Your XDG saves/settings remain in place; the launcher
 rebuilds the game for a changed runtime. See `manifest.json`, `dependencies.lock.json`,
 `LICENSE`, `THIRD_PARTY.txt`, `toolchain/usr/share/doc/` and the shader-tools licenses for provenance.
+
+## Release build dependencies
+
+`config/linux-dependencies.lock.json` pins exact Ubuntu package versions and SHA-256 hashes.
+Ubuntu mirrors can remove superseded packages; a 404 during dependency preparation happens
+before the runtime is compiled. Refresh unavailable entries from the official Ubuntu 22.04
+package index, verify their hashes, and rebuild the package before tagging a release.
+The v0.7.0 preparation updates glibc 2.35, Linux userspace headers and ncurses patch revisions;
+the minimum host requirement remains glibc 2.35.

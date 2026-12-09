@@ -4,6 +4,8 @@ An unofficial native Windows port, with experimental native Linux support, of th
 
 **Latest release: [v0.6.1](../../releases/tag/v0.6.1)** · [all releases](../../releases)
 
+Next release: **v0.7.0** — Warlords-style keyboard/mouse controls and refreshed Linux build dependencies.
+
 > [!IMPORTANT]
 > This repository and its releases contain **no game code and no game assets**. You need your own legally acquired copy of the game. The release builds the game's code on your PC, from your copy, on the first start.
 
