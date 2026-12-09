@@ -2,7 +2,7 @@
 
 An unofficial native Windows port, with experimental native Linux support, of the original Xbox version of **Genma Onimusha**, made by statically recompiling the game's executable to C++ with [Xbox XBE Recomp](https://github.com/TGP482/XboxXBERecomp).
 
-**Latest release: [v0.7.0](../../releases/tag/v0.7.0)** · [all releases](../../releases)
+**Latest release: [v0.8.0](../../releases/tag/v0.8.0)** · [all releases](../../releases)
 
 > [!IMPORTANT]
 > This repository and its releases contain **no game code and no game assets**. You need your own legally acquired copy of the game. The release builds the game's code on your PC, from your copy, on the first start.
@@ -94,7 +94,11 @@ They need v0.3.0 or later. The textures are not part of this repository or its r
 
 ## Playing on Linux (experimental)
 
-Download `GenmaOnimusha-v0.7.0-linux-x86_64.tar.gz` from [Releases](../../releases/tag/v0.7.0), extract the entire folder, and run:
+Download `GenmaOnimusha-v0.8.0-linux-x86_64.AppImage` from [Releases](../../releases/tag/v0.8.0),
+make it executable in your file manager, and open it. The setup window lets you choose your ISO
+or extracted game folder, shows preparation progress, and reports errors. Later starts reuse your copy.
+
+Alternatively, download `GenmaOnimusha-v0.8.0-linux-x86_64.tar.gz`, extract the entire folder, and run:
 
 ```sh
 cd GenmaOnimusha
@@ -106,9 +110,9 @@ An extracted game folder is also supported. The first launch builds your copy wi
 
 Saves, settings and build caches use XDG directories outside the package. Updates are manual: extract a new release into a new folder. The settings menu, HD texture replacements and render scaling are not available on Linux yet; full gameplay/visual/audio parity and Steam Deck support are still being validated. See [Linux usage, controls and limitations](docs/linux-release.md).
 
-The next release also adds a complete **AppImage** and graphical Linux setup. Launch it to choose
-your ISO or extracted folder, then follow the preparation progress. v0.7.0 provides the tarball above.
-No edits to `game.toml` are needed. See [AppImage setup and troubleshooting](docs/linux-release.md#appimage).
+Both Linux formats include the complete SDK, private compiler/sysroot and DXC. No edits to
+`game.toml` are needed. See [AppImage setup and troubleshooting](docs/linux-release.md#appimage),
+including extract-and-run when FUSE is unavailable.
 
 ## Windows improvements over the original
 
@@ -122,6 +126,7 @@ No edits to `game.toml` are needed. See [AppImage setup and troubleshooting](doc
 
 | Version | What |
 | --- | --- |
+| [v0.8.0](../../releases/tag/v0.8.0) | Complete Linux AppImage and graphical setup with game selection, preparation progress, cancellation and visible errors; retain terminal operation and XDG saves/settings/cache; verify all three packages before publication |
 | [v0.7.0](../../releases/tag/v0.7.0) | Warlords-style keyboard and mouse controls, Windows F1 binding editor, shared configurable Linux bindings, Enter as alternate Start, and refreshed pinned Linux build dependencies |
 | [v0.6.1](../../releases/tag/v0.6.1) | VBlank frame pacing; Windows shader pipeline warmup, HD texture caches and camera-directed background prefetch; fixes isolated mismatched frames when converting animation atlases |
 | [v0.6.0](../../releases/tag/v0.6.0) | Experimental native Linux SDL/Vulkan runtime and CLI package with bundled compiler/DXC and XDG storage; separate Windows/Linux pipelines, joint release publication and SHA-256 checksums |
@@ -208,8 +213,8 @@ Vulkan drivers such as llvmpipe; this is not yet the game's 3D renderer.
 
 ### Experimental Linux package
 
-The current platform workflows build independent Windows ZIP and Linux x86-64 tar.gz/AppImage packages
-for the next release. The Linux package includes a graphical setup window with a CLI fallback,
+The platform workflows build independent Windows ZIP and Linux x86-64 tar.gz/AppImage packages.
+The Linux package includes a graphical setup window with a CLI fallback,
 pinned Clang 14/sysroot and DXC. It builds
 your own game locally and stores saves, settings and build caches in XDG directories.
 It requires glibc 2.35+, an x86-64-v2 CPU and Vulkan drivers; updates are manual.

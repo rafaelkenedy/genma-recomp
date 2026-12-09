@@ -2,8 +2,8 @@
 
 This package includes no game data or recompiled game code. Supply your own supported copy.
 
-The published v0.7.0 Linux release contains a tarball with a terminal launcher. AppImage and the
-graphical setup described below are additions for the next release and current source builds.
+From v0.8.0, Linux releases provide both an AppImage and a tarball with graphical setup and a
+terminal fallback. Earlier Linux releases provide only the tarball with a terminal launcher.
 
 ## AppImage
 
@@ -44,8 +44,8 @@ Extract the entire folder, then run:
 An extracted folder containing `default.xbe` and the game's directories is also accepted.
 The supported XBE SHA-1 is `08bfe432eb55877b5af2dd401b713743c5b751cd`.
 The first start recompiles and builds your copy locally using the bundled compiler.
-In the next release and current source builds, opening the launcher without arguments on a graphical
-desktop also opens setup; `--no-gui` keeps terminal-only behavior.
+Opening the launcher without arguments on a graphical desktop also opens setup;
+`--no-gui` keeps terminal-only behavior.
 Later starts can use `./GenmaOnimusha` directly. `--jobs N` limits parallel compilation;
 Ctrl+C cancels a build, preserving completed objects. `--build-only` prepares the game without opening it.
 
