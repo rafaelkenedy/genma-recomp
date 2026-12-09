@@ -23,3 +23,7 @@ Changes since that commit, in short:
   `runtime/core/desktop_sdl.h`, `runtime/app/{main,linux,menu,settings}.cpp`)
 
 The port's notes in `../docs/` describe each change.
+
+The Linux launcher also has an SDL/ImGui setup window (`launcher/linux_ui.*`) with an integrated
+file/folder browser, preparation progress, cancellation and visible errors. The complete Linux package
+can be wrapped in a pinned AppImage; game files, saves and generated builds stay outside it.

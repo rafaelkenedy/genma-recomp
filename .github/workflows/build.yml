@@ -70,4 +70,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ needs.metadata.outputs.version }}
           RELEASE_COMMIT: ${{ needs.metadata.outputs.commit }}
-        run: python3 tools/publish_release.py --directory release-assets --tag "$RELEASE_TAG" --commit "$RELEASE_COMMIT"
+        run: python3 tools/publish_release.py --directory release-assets --tag "$RELEASE_TAG" --commit "$RELEASE_COMMIT" --require-appimage

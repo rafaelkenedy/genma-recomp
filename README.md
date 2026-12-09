@@ -106,6 +106,10 @@ An extracted game folder is also supported. The first launch builds your copy wi
 
 Saves, settings and build caches use XDG directories outside the package. Updates are manual: extract a new release into a new folder. The settings menu, HD texture replacements and render scaling are not available on Linux yet; full gameplay/visual/audio parity and Steam Deck support are still being validated. See [Linux usage, controls and limitations](docs/linux-release.md).
 
+The next release also adds a complete **AppImage** and graphical Linux setup. Launch it to choose
+your ISO or extracted folder, then follow the preparation progress. v0.7.0 provides the tarball above.
+No edits to `game.toml` are needed. See [AppImage setup and troubleshooting](docs/linux-release.md#appimage).
+
 ## Windows improvements over the original
 
 - Rendering at the output's resolution (or above, as supersampling), shown in the original 4:3 with bars; the game has no widescreen mode, its backgrounds are pre-rendered 640x480 images
@@ -204,8 +208,9 @@ Vulkan drivers such as llvmpipe; this is not yet the game's 3D renderer.
 
 ### Experimental Linux package
 
-The platform workflows build independent Windows ZIP and Linux x86-64 tar.gz packages.
-The Linux package includes a CLI launcher, pinned Clang 14/sysroot and DXC. It builds
+The current platform workflows build independent Windows ZIP and Linux x86-64 tar.gz/AppImage packages
+for the next release. The Linux package includes a graphical setup window with a CLI fallback,
+pinned Clang 14/sysroot and DXC. It builds
 your own game locally and stores saves, settings and build caches in XDG directories.
 It requires glibc 2.35+, an x86-64-v2 CPU and Vulkan drivers; updates are manual.
 See [Linux package usage](docs/linux-release.md) and [CI/release design](docs/ci-release-multiplatform-plan.md).

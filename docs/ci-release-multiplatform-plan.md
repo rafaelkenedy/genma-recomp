@@ -17,16 +17,16 @@ Data: 28/10/2026. Escopo: CI separado por plataforma e publicação dos dois pac
 
 ## Publicação e recuperação de releases
 
-Atualização de 30/10/2026: `tools/publish_release.py` verifica os manifestos Windows/Linux, a versão, o commit, o tamanho e o SHA-256 dos pacotes antes de alterar a release. Depois produz `release-manifest.json` e `SHA256SUMS`.
+`tools/publish_release.py` verifica os manifestos Windows/Linux, a versão, o commit, o tamanho e o SHA-256 dos pacotes antes de alterar a release. Depois produz `release-manifest.json` e `SHA256SUMS`. O workflow atual também exige o manifesto do AppImage (`--require-appimage`); a API do publicador mantém compatibilidade com as releases antigas de dois pacotes.
 
 O fluxo de publicação é:
 
 1. Consultar `repository.release(tagName)` por GraphQL e obter o `databaseId`. Consultar a release existente pelo ID na API REST. Erros de acesso/GraphQL interrompem o fluxo; não são tratados como ausência da release.
 2. Se a release não existir, gerar as notas e criar um rascunho por REST. Preservar o ID retornado nessa criação, sem depender de outra busca pela tag ou da listagem de releases.
 3. Enviar somente os arquivos ausentes ao endpoint de upload do ID. Arquivos existentes precisam ter o mesmo tamanho e SHA-256; divergências interrompem a publicação sem sobrescrever arquivos. Uma release já pública e incompleta também é recusada.
-4. Consultar novamente o ID, conferir os quatro arquivos e só então publicar com `PATCH draft=false`. Uma reexecução com os mesmos arquivos não faz uploads nem publica outra vez.
+4. Consultar novamente o ID, conferir todos os arquivos esperados e só então publicar com `PATCH draft=false`. Com AppImage são cinco: ZIP Windows, tarball Linux, AppImage Linux, manifesto combinado e checksums. Uma reexecução com os mesmos arquivos não faz uploads nem publica outra vez.
 
-Os nove testes de `tools/test_publish_release.py` cobrem criação com rascunho ausente da busca, retomada de rascunho com upload parcial, reexecução idêntica, artefatos alterados, falhas de GraphQL e recusa de publicação sem arquivos válidos. Para executá-los:
+Os testes de `tools/test_publish_release.py` cobrem criação com rascunho ausente da busca, retomada de rascunho com upload parcial, reexecução idêntica, artefatos alterados, falhas de GraphQL e recusa de publicação sem arquivos válidos. Também cobrem AppImage obrigatório ausente/alterado e inclusão no manifesto/checksums. Para executá-los:
 
 ```sh
 python3 -I -m unittest discover -s tools -p 'test_publish_release.py'
@@ -34,7 +34,20 @@ python3 -I -m unittest discover -s tools -p 'test_publish_release.py'
 
 Na recuperação da v0.6.1, os artifacts originais do CI foram baixados e conferidos com os digests SHA-256 registrados pelo Actions. O publicador corrigido concluiu o rascunho existente usando a credencial do mantenedor. A tag e os pacotes foram preservados. A reexecução do job antigo passou ao verificar a release já pública; isso valida a recuperação, mas não exercita a criação de um rascunho com o `GITHUB_TOKEN`.
 
-Reexecutar um workflow de uma tag antiga continua usando o código daquela tag. Para recuperar uma publicação interrompida por um defeito no publicador, usar os artifacts da execução original e a versão corrigida do publicador, passando a tag e o commit originais. Não mover a tag para incorporar uma correção da esteira. O caminho completo com o token do Actions deve ser confirmado na próxima publicação por tag que inclua esta correção.
+Reexecutar um workflow de uma tag antiga continua usando o código daquela tag. Para recuperar uma publicação interrompida por um defeito no publicador, usar os artifacts da execução original e a versão corrigida do publicador, passando a tag e o commit originais. Não mover a tag para incorporar uma correção da esteira. A publicação da [v0.7.0](https://github.com/rafaelkenedy/genma-recomp/actions/runs/48215382081) confirmou o caminho completo com o token do Actions, incluindo criação do draft, uploads, verificação e publicação.
+
+## AppImage
+
+`tools/package_appimage.py` envolve o pacote Linux completo já validado, preservando SDK, compilador,
+DXC e licenças. `config/appimage-tools.lock.json` fixa appimagetool 1.9.1 e type2-runtime 20251108
+por versão e SHA-256; o runtime é passado explicitamente para impedir download implícito de `continuous`.
+`AppRun` localiza o payload em relação a si próprio e abre o setup gráfico quando não há argumentos.
+O launcher mantém os diretórios XDG externos à imagem e permite `--no-gui` e diagnósticos no terminal.
+
+O CI testa a janela com Xvfb, gera o tarball e o AppImage a partir do mesmo payload e valida o arquivo
+final por extração, hashes, dependências privadas, compilação/link sintético e extract-and-run sem FUSE.
+O manifesto adicional é `linux-appimage-manifest.json`, com plataforma `linux-appimage-x86_64`.
+Steam Deck físico/Game Mode e gameplay nativo completo continuam exigindo validação em hardware real.
 
 ## Estado examinado
 

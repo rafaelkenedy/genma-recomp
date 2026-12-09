@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from publish_release import verify, publish, sha, gh
+from publish_release import verify, publish, sha, gh, prepare_files
 
 
 class Publication(unittest.TestCase):
@@ -151,6 +151,34 @@ class Publication(unittest.TestCase):
             self.assertEqual(gh('api', 'endpoint', '--method', 'PATCH', payload=dict(draft=False)), dict(draft=False))
         self.assertEqual(json.loads(run.call_args.kwargs['input']), dict(draft=False))
         self.assertEqual(run.call_args.args[0][-2:], ['--input', '-'])
+
+    def add_appimage(self):
+        path = self.root / ('GenmaOnimusha-' + self.tag + '-linux-x86_64.AppImage')
+        path.write_bytes(b'synthetic AppImage')
+        metadata = dict(schema=1, platform='linux-appimage-x86_64', version=self.tag, commit=self.commit,
+                        file=path.name, size=path.stat().st_size, sha256=sha(path))
+        (self.root / 'linux-appimage-manifest.json').write_text(json.dumps(metadata))
+        return path
+
+    def test_appimage_is_in_combined_manifest_and_checksums(self):
+        image = self.add_appimage()
+        files = prepare_files(self.root, self.tag, self.commit, require_appimage=True)
+        self.assertEqual(len(files), 5)
+        self.assertIn(image, files)
+        manifest = json.loads((self.root / 'release-manifest.json').read_text())
+        self.assertEqual(manifest['platforms']['linux-appimage-x86_64']['sha256'], sha(image))
+        self.assertIn(sha(image) + '  ' + image.name, (self.root / 'SHA256SUMS').read_text())
+
+    def test_required_missing_appimage_never_reaches_github(self):
+        with patch('publish_release.gh') as api, self.assertRaises(FileNotFoundError):
+            publish(self.root, self.tag, self.commit, 'owner/repo', require_appimage=True)
+        api.assert_not_called()
+
+    def test_modified_appimage_never_reaches_github(self):
+        self.add_appimage().write_bytes(b'wrong image')
+        with patch('publish_release.gh') as api, self.assertRaises(ValueError):
+            publish(self.root, self.tag, self.commit, 'owner/repo', require_appimage=True)
+        api.assert_not_called()
 
 
 if __name__ == '__main__': unittest.main()
