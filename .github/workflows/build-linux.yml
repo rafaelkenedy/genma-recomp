@@ -86,6 +86,7 @@ jobs:
           python3 tools/archive_linux_package.py --package out/build/linux-release/release/GenmaOnimusha --output release-assets
           python3 tools/package_appimage.py --package out/build/linux-release/release/GenmaOnimusha --output release-assets
           python3 tools/test_appimage.py --image "release-assets/GenmaOnimusha-$RELEASE_VERSION-linux-x86_64.AppImage"
+          timeout 45s xvfb-run -a env SDL_VIDEODRIVER=x11 APPIMAGE_EXTRACT_AND_RUN=1 "./release-assets/GenmaOnimusha-$RELEASE_VERSION-linux-x86_64.AppImage" --gui-self-test
       - uses: actions/upload-artifact@v4
         with:
           name: release-linux

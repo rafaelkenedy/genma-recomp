@@ -82,9 +82,11 @@ def verify_image(image):
         verify(payload)
         env = os.environ.copy()
         env['APPIMAGE_EXTRACT_AND_RUN'] = '1'
+        for kind in ('CONFIG', 'DATA', 'CACHE'):
+            env['XDG_' + kind + '_HOME'] = str(root / ('user ' + kind.lower()))
         subprocess.run([str(image), '--check-install'], cwd='/', env=env, check=True)
         # A headless launch must retain the CLI recovery path, never require a desktop/file chooser.
-        result = subprocess.run([str(appdir / 'AppRun'), '--no-gui'], cwd='/', env={**env, 'XDG_CONFIG_HOME': str(root / 'empty config')}, text=True, capture_output=True)
+        result = subprocess.run([str(appdir / 'AppRun'), '--no-gui'], cwd='/', env=env, text=True, capture_output=True)
         assert result.returncode != 0 and 'Supply your copy' in result.stderr, result.stderr
         assert not (appdir / 'work').exists() and not (appdir / 'game').exists()
         print('PASS: complete AppImage payload, read-only relocation, extract-and-run without FUSE, and CLI recovery')

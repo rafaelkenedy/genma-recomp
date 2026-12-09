@@ -70,9 +70,11 @@ def build(package, output, cache, lock_path, resources):
         raise ValueError('Unsupported AppImage tool lock')
     cache.mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
+    print('Verifying pinned AppImage tooling...', flush=True)
     tool, runtime = (obtain(lock[name], cache) for name in ('appimagetool', 'runtime'))
     with tempfile.TemporaryDirectory(prefix='genma AppImage ') as temporary:
         appdir = Path(temporary) / 'GenmaOnimusha.AppDir'
+        print('Verifying and staging the complete Linux payload...', flush=True)
         metadata = stage(package, appdir, resources, lock_path)
         version = metadata['version']
         if not version or any(c not in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-_' for c in version):
@@ -81,6 +83,7 @@ def build(package, output, cache, lock_path, resources):
         env = os.environ.copy()
         env.update(ARCH='x86_64', VERSION=version, SOURCE_DATE_EPOCH='0', APPIMAGE_EXTRACT_AND_RUN='1')
         # Explicit runtime prevents appimagetool from downloading a mutable continuous build.
+        print('Creating AppImage:', target, flush=True)
         subprocess.run([str(tool), '--runtime-file', str(runtime), '--no-appstream', str(appdir), str(target)], env=env, check=True)
         target.chmod(0o755)
         result = dict(schema=1, platform='linux-appimage-x86_64', maturity='experimental', version=version,
